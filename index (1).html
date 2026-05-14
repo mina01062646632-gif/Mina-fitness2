@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IronVault — Gym Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Reset & Base ─────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Syne',sans-serif;background:#09090b;color:#f4f4f5;-webkit-font-smoothing:antialiased;min-height:100vh}
+input,select,textarea,button{font-family:inherit}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:#18181b}
+::-webkit-scrollbar-thumb{background:#3f3f46;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#f97316}
+
+/* ── CSS Variables ────────────────────────────────── */
+:root{
+  --bg:         #09090b;
+  --surface:    #18181b;
+  --surface2:   #27272a;
+  --border:     #3f3f46;
+  --border-soft:#27272a;
+  --text:       #f4f4f5;
+  --muted:      #a1a1aa;
+  --subtle:     #71717a;
+  --orange:     #f97316;
+  --orange-dim: rgba(249,115,22,.15);
+  --orange-bdr: rgba(249,115,22,.25);
+  --emerald:    #10b981;
+  --emerald-dim:rgba(16,185,129,.15);
+  --emerald-bdr:rgba(16,185,129,.25);
+  --red:        #ef4444;
+  --red-dim:    rgba(239,68,68,.15);
+  --red-bdr:    rgba(239,68,68,.25);
+  --yellow:     #eab308;
+  --yellow-dim: rgba(234,179,8,.15);
+  --yellow-bdr: rgba(234,179,8,.25);
+  --blue:       #3b82f6;
+  --blue-dim:   rgba(59,130,246,.15);
+  --blue-bdr:   rgba(59,130,246,.25);
+  --radius:     14px;
+  --sidebar-w:  240px;
+}
+
+/* ── Layout ───────────────────────────────────────── */
+#app{display:flex;min-height:100vh}
+.sidebar{
+  position:fixed;top:0;left:0;height:100vh;width:var(--sidebar-w);
+  background:var(--surface);border-right:1px solid var(--border-soft);
+  display:flex;flex-direction:column;z-index:50;transition:transform .25s ease;
+}
+.main-wrap{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-height:100vh}
+.topbar{
+  height:60px;background:rgba(9,9,11,.8);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border-soft);display:flex;align-items:center;
+  padding:0 28px;gap:14px;position:sticky;top:0;z-index:40;
+}
+.page-content{flex:1;padding:28px;overflow-y:auto;animation:fadeIn .35s ease}
+
+/* ── Sidebar internals ────────────────────────────── */
+.sidebar-logo{
+  padding:20px 18px 16px;border-bottom:1px solid var(--border-soft);
+  display:flex;align-items:center;gap:10px;
+}
+.logo-icon{
+  width:36px;height:36px;background:var(--orange);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.logo-title{font-size:1.15rem;font-weight:800;color:var(--text)}
+.logo-sub{font-size:.65rem;color:var(--subtle);margin-top:1px}
+.sidebar-nav{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;
+  font-size:.82rem;font-weight:600;color:var(--muted);cursor:pointer;
+  transition:all .18s ease;border:1px solid transparent;position:relative;
+  text-decoration:none;
+}
+.nav-item:hover{color:var(--text);background:var(--surface2)}
+.nav-item.active{
+  color:var(--orange);background:var(--orange-dim);
+  border-color:var(--orange-bdr);
+}
+.nav-badge{
+  margin-left:auto;background:var(--orange);color:#fff;
+  font-size:.6rem;font-weight:700;padding:1px 6px;border-radius:99px;
+}
+.sidebar-footer{
+  padding:12px 10px;border-top:1px solid var(--border-soft);
+  display:flex;flex-direction:column;gap:2px;
+}
+
+/* ── Topbar internals ─────────────────────────────── */
+.topbar-title{flex:1}
+.topbar-title h1{font-size:1.05rem;font-weight:700;color:var(--text)}
+.topbar-title p{font-size:.7rem;color:var(--subtle);margin-top:1px}
+.search-wrap{position:relative;display:flex;align-items:center}
+.search-wrap svg{position:absolute;left:10px;color:var(--subtle);pointer-events:none}
+.search-input{
+  background:rgba(39,39,42,.6);border:1px solid rgba(63,63,70,.5);border-radius:10px;
+  padding:7px 12px 7px 32px;font-size:.8rem;color:var(--text);width:200px;
+  outline:none;transition:all .2s;
+}
+.search-input:focus{border-color:var(--orange);box-shadow:0 0 0 2px var(--orange-dim);width:240px}
+.search-input::placeholder{color:var(--subtle)}
+.topbar-bell{
+  position:relative;padding:7px;border-radius:9px;border:none;
+  background:transparent;color:var(--muted);cursor:pointer;transition:all .18s;
+}
+.topbar-bell:hover{background:var(--surface2);color:var(--text)}
+.bell-dot{
+  position:absolute;top:5px;right:5px;width:7px;height:7px;
+  background:var(--orange);border-radius:50%;
+}
+.user-chip{display:flex;align-items:center;gap:9px}
+.user-avatar{
+  width:32px;height:32px;border-radius:9px;background:var(--orange-dim);
+  border:1px solid var(--orange-bdr);display:flex;align-items:center;
+  justify-content:center;font-size:.7rem;font-weight:700;color:var(--orange);
+}
+.user-info{display:none}
+.user-name{font-size:.78rem;font-weight:600;color:var(--text)}
+.user-email{font-size:.65rem;color:var(--subtle)}
+@media(min-width:900px){.user-info{display:block}}
+
+/* ── Cards & containers ───────────────────────────── */
+.card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius)}
+.card-p{padding:22px}
+
+/* ── Stat cards ───────────────────────────────────── */
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:24px}
+@media(min-width:900px){.stat-grid{grid-template-columns:repeat(4,1fr)}}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border-soft);
+  border-radius:var(--radius);padding:20px;
+  transition:border-color .2s;
+}
+.stat-card:hover{border-color:var(--border)}
+.stat-icon{
+  width:40px;height:40px;border-radius:10px;display:flex;align-items:center;
+  justify-content:center;border:1px solid;margin-bottom:14px;
+}
+.stat-value{font-size:1.7rem;font-weight:800;color:var(--text);font-family:'JetBrains Mono',monospace;line-height:1}
+.stat-label{font-size:.8rem;font-weight:600;color:var(--text);margin-top:4px}
+.stat-sub{font-size:.7rem;color:var(--subtle);margin-top:1px}
+.trend{
+  font-size:.68rem;font-weight:700;padding:2px 7px;border-radius:99px;
+  margin-left:auto;margin-top:-2px;flex-shrink:0;
+}
+.trend-up{background:rgba(16,185,129,.12);color:var(--emerald)}
+.trend-dn{background:rgba(239,68,68,.12);color:var(--red)}
+.stat-head{display:flex;align-items:flex-start;justify-content:space-between}
+
+/* ── Badges ───────────────────────────────────────── */
+.badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 10px;border-radius:99px;font-size:.7rem;font-weight:700;
+}
+.badge-active  {background:var(--emerald-dim);color:var(--emerald);border:1px solid var(--emerald-bdr)}
+.badge-expired {background:var(--red-dim);color:var(--red);border:1px solid var(--red-bdr)}
+.badge-expiring{background:var(--yellow-dim);color:var(--yellow);border:1px solid var(--yellow-bdr)}
+.badge-paid    {background:var(--blue-dim);color:var(--blue);border:1px solid var(--blue-bdr)}
+.badge-pending {background:var(--yellow-dim);color:var(--yellow);border:1px solid var(--yellow-bdr)}
+.badge-basic   {background:rgba(63,63,70,.4);color:#a1a1aa;border:1px solid #3f3f46}
+.badge-standard{background:var(--blue-dim);color:var(--blue);border:1px solid var(--blue-bdr)}
+.badge-premium {background:var(--orange-dim);color:var(--orange);border:1px solid var(--orange-bdr)}
+.badge-vip     {background:var(--yellow-dim);color:var(--yellow);border:1px solid var(--yellow-bdr)}
+
+/* ── Buttons ──────────────────────────────────────── */
+.btn{
+  display:inline-flex;align-items:center;gap:7px;padding:8px 16px;
+  border-radius:10px;font-size:.82rem;font-weight:600;border:none;
+  cursor:pointer;transition:all .18s;text-decoration:none;
+}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--orange);color:#fff}
+.btn-primary:hover{background:#fb923c}
+.btn-secondary{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+.btn-secondary:hover{color:var(--text);background:var(--border)}
+.btn-danger{background:var(--red-dim);color:var(--red);border:1px solid var(--red-bdr)}
+.btn-danger:hover{background:var(--red);color:#fff}
+.btn-ghost{background:transparent;color:var(--subtle);padding:6px}
+.btn-ghost:hover{color:var(--text);background:var(--surface2)}
+.btn-sm{padding:5px 12px;font-size:.75rem;border-radius:8px}
+.btn-full{width:100%;justify-content:center}
+.btn-link{
+  background:none;border:none;color:var(--orange);font-size:.75rem;
+  font-weight:600;cursor:pointer;padding:0;font-family:inherit;
+}
+.btn-link:hover{color:#fb923c}
+
+/* ── Forms ────────────────────────────────────────── */
+.input{
+  width:100%;background:var(--surface2);border:1px solid var(--border);
+  border-radius:10px;padding:9px 14px;font-size:.82rem;color:var(--text);
+  outline:none;transition:all .2s;
+}
+.input:focus{border-color:var(--orange);box-shadow:0 0 0 2px var(--orange-dim)}
+.input::placeholder{color:var(--subtle)}
+.input.error{border-color:var(--red)}
+select.input{cursor:pointer;color-scheme:dark}
+textarea.input{resize:vertical;min-height:70px}
+.label{
+  display:block;font-size:.7rem;font-weight:700;
+  color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;
+}
+.form-row{margin-bottom:16px}
+.err-msg{color:var(--red);font-size:.72rem;margin-top:4px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* ── Table ────────────────────────────────────────── */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{
+  padding:12px 16px;font-size:.68rem;font-weight:700;
+  color:var(--subtle);text-transform:uppercase;letter-spacing:.06em;
+  text-align:left;border-bottom:1px solid var(--border-soft);
+  white-space:nowrap;
+}
+thead th.sortable{cursor:pointer;user-select:none;transition:color .15s}
+thead th.sortable:hover{color:var(--muted)}
+thead th.sorted{color:var(--orange)}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(39,39,42,.4)}
+tbody td{
+  padding:13px 16px;font-size:.82rem;color:var(--muted);
+  border-bottom:1px solid rgba(39,39,42,.6);
+}
+tbody tr:last-child td{border-bottom:none}
+.action-cell{opacity:0;transition:opacity .15s}
+tbody tr:hover .action-cell{opacity:1}
+
+/* ── Member avatar chip ───────────────────────────── */
+.member-chip{display:flex;align-items:center;gap:10px}
+.avatar{
+  width:34px;height:34px;border-radius:9px;display:flex;align-items:center;
+  justify-content:center;font-size:.72rem;font-weight:700;flex-shrink:0;
+  background:var(--orange-dim);border:1px solid var(--orange-bdr);color:var(--orange);
+}
+.member-name{font-weight:600;color:var(--text);font-size:.82rem}
+.member-phone{font-size:.7rem;color:var(--subtle);display:flex;align-items:center;gap:3px;margin-top:1px}
+
+/* ── Modal ────────────────────────────────────────── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);
+  z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;
+  animation:fadeIn .2s ease;
+}
+.modal{
+  background:var(--surface);border:1px solid var(--border);border-radius:18px;
+  width:100%;max-width:480px;max-height:90vh;overflow-y:auto;
+  animation:slideUp .25s ease;
+}
+.modal-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 22px;border-bottom:1px solid var(--border-soft);
+}
+.modal-title{font-size:1rem;font-weight:700;color:var(--text)}
+.modal-sub{font-size:.72rem;color:var(--subtle);margin-top:2px}
+.modal-body{padding:22px}
+.modal-foot{
+  display:flex;gap:10px;padding:16px 22px;
+  border-top:1px solid var(--border-soft);
+}
+
+/* ── Confirm dialog ───────────────────────────────── */
+.confirm-box{
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:24px;max-width:380px;width:100%;animation:slideUp .25s ease;
+}
+
+/* ── Login page ───────────────────────────────────── */
+.login-wrap{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:16px;position:relative;overflow:hidden;
+}
+.login-glow{
+  position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none;
+}
+.login-card{
+  width:100%;max-width:420px;background:var(--surface);
+  border:1px solid var(--border);border-radius:20px;padding:36px;
+  position:relative;z-index:1;animation:slideUp .35s ease;
+}
+.login-logo{text-align:center;margin-bottom:28px}
+.login-logo-icon{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:60px;height:60px;background:var(--orange);border-radius:16px;
+  margin-bottom:14px;box-shadow:0 12px 30px rgba(249,115,22,.35);
+}
+.login-logo h1{font-size:1.7rem;font-weight:800;color:var(--text)}
+.login-logo p{font-size:.8rem;color:var(--subtle);margin-top:3px}
+.login-hint{
+  text-align:center;font-size:.72rem;color:var(--subtle);
+  margin-top:18px;border-top:1px solid var(--border-soft);padding-top:14px;
+}
+.login-error{
+  background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);
+  color:var(--red);border-radius:10px;padding:10px 14px;font-size:.8rem;
+  display:flex;align-items:center;gap:8px;margin-bottom:14px;
+}
+.pw-wrap{position:relative}
+.pw-toggle{
+  position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:var(--subtle);cursor:pointer;padding:2px;
+}
+.pw-toggle:hover{color:var(--muted)}
+
+/* ── Dashboard grid ───────────────────────────────── */
+.dash-grid{display:grid;gap:16px;margin-bottom:20px}
+.dash-grid-23{grid-template-columns:1fr}
+.dash-grid-22{grid-template-columns:1fr}
+@media(min-width:900px){.dash-grid-23{grid-template-columns:2fr 1fr}.dash-grid-22{grid-template-columns:1fr 1fr}}
+.col-span-2{grid-column:span 2}
+
+/* ── Payment / activity rows ──────────────────────── */
+.row-item{
+  display:flex;align-items:center;gap:12px;padding:11px 14px;
+  background:rgba(39,39,42,.3);border-radius:11px;transition:background .15s;
+}
+.row-item:hover{background:rgba(39,39,42,.7)}
+.row-info{flex:1;min-width:0}
+.row-name{font-size:.82rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-meta{font-size:.7rem;color:var(--subtle);margin-top:1px}
+.row-right{text-align:right;flex-shrink:0}
+.row-amount{font-size:.85rem;font-weight:700;color:var(--text);font-family:'JetBrains Mono',monospace}
+
+/* ── Progress bar ─────────────────────────────────── */
+.progress-bar{height:6px;background:var(--surface2);border-radius:99px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;background:var(--orange);border-radius:99px;transition:width .7s ease}
+
+/* ── Section headers ──────────────────────────────── */
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.section-title{font-size:.9rem;font-weight:700;color:var(--text)}
+
+/* ── Attendance ───────────────────────────────────── */
+.att-group-label{
+  font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--subtle);padding:10px 16px 8px;background:rgba(39,39,42,.25);
+  border-bottom:1px solid var(--border-soft);
+}
+.att-row{
+  display:flex;align-items:center;gap:12px;padding:13px 16px;
+  border-bottom:1px solid rgba(39,39,42,.5);transition:background .15s;
+}
+.att-row:hover{background:rgba(39,39,42,.3)}
+.att-row:last-child{border-bottom:none}
+.att-icon{
+  width:34px;height:34px;border-radius:9px;display:flex;align-items:center;
+  justify-content:center;flex-shrink:0;
+}
+.att-info{flex:1}
+.att-name{font-size:.82rem;font-weight:600;color:var(--text)}
+.att-time{font-size:.7rem;color:var(--subtle);margin-top:2px;display:flex;gap:12px}
+.att-dur{font-size:.75rem;font-weight:600;color:var(--muted);font-family:'JetBrains Mono',monospace;text-align:right}
+
+/* ── Alert cards ──────────────────────────────────── */
+.alert-card{
+  border-radius:var(--radius);padding:18px;border:1px solid;
+  transition:border-color .2s;
+}
+.alert-card-head{display:flex;align-items:start;justify-content:space-between;margin-bottom:12px}
+.alert-card-footer{
+  display:flex;justify-content:space-between;font-size:.7rem;color:var(--subtle);
+  margin-top:12px;padding-top:12px;border-top:1px solid var(--border-soft);
+}
+.alert-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:16px}
+@media(min-width:700px){.alert-grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1100px){.alert-grid{grid-template-columns:repeat(3,1fr)}}
+
+/* ── Subscription grid ────────────────────────────── */
+.sub-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:16px}
+@media(min-width:600px){.sub-grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:900px){.sub-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1200px){.sub-grid{grid-template-columns:repeat(4,1fr)}}
+.sub-card{border-radius:var(--radius);padding:18px;border:1px solid;transition:border-color .2s}
+.sub-card:hover{border-color:var(--border)}
+.sub-card-footer{margin-top:12px;padding-top:12px;border-top:1px solid var(--border-soft)}
+.sub-date-row{display:flex;justify-content:space-between;font-size:.72rem;color:var(--subtle);margin-bottom:3px}
+
+/* ── Summary row for plans ────────────────────────── */
+.plan-summary{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:22px}
+@media(min-width:900px){.plan-summary{grid-template-columns:repeat(4,1fr)}}
+.plan-card{
+  background:var(--surface);border:1px solid var(--border-soft);
+  border-radius:var(--radius);padding:16px;
+}
+.plan-label{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.plan-count{font-size:1.6rem;font-weight:800;color:var(--text);font-family:'JetBrains Mono',monospace}
+.plan-detail{font-size:.7rem;color:var(--subtle);margin-top:2px}
+.plan-rev{font-size:.72rem;font-weight:600;color:var(--emerald);margin-top:6px}
+
+/* ── Payments table ───────────────────────────────── */
+.pay-summary{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:22px}
+@media(min-width:900px){.pay-summary{grid-template-columns:repeat(4,1fr)}}
+
+/* ── Toolbar ──────────────────────────────────────── */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;align-items:center}
+.toolbar-search{position:relative;flex:1;min-width:180px}
+.toolbar-search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--subtle);pointer-events:none}
+.toolbar-input{padding-left:34px}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap}
+.results-count{font-size:.72rem;color:var(--subtle);margin-bottom:10px}
+.results-count span{color:var(--muted);font-weight:600}
+
+/* ── Empty state ──────────────────────────────────── */
+.empty{padding:48px 20px;text-align:center;color:var(--subtle);font-size:.85rem}
+
+/* ── Divider ──────────────────────────────────────── */
+.divider{border:none;border-top:1px solid var(--border-soft);margin:18px 0}
+
+/* ── Spacing helpers ──────────────────────────────── */
+.mb4{margin-bottom:4px}.mb8{margin-bottom:8px}.mb12{margin-bottom:12px}
+.mb16{margin-bottom:16px}.mb20{margin-bottom:20px}.mb24{margin-bottom:24px}
+.mt4{margin-top:4px}.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}
+.flex{display:flex}.items-center{align-items:center}.gap8{gap:8px}.gap12{gap:12px}
+.flex1{flex:1}.ml-auto{margin-left:auto}.text-right{text-align:right}
+.fw6{font-weight:600}.fw7{font-weight:700}.fw8{font-weight:800}
+.text-sm{font-size:.82rem}.text-xs{font-size:.72rem}.text-muted{color:var(--muted)}
+.text-subtle{color:var(--subtle)}.text-white{color:var(--text)}
+.text-orange{color:var(--orange)}.text-red{color:var(--red)}
+.text-emerald{color:var(--emerald)}.text-yellow{color:var(--yellow)}
+.text-mono{font-family:'JetBrains Mono',monospace}
+.w100{width:100%}
+
+/* ── Animations ───────────────────────────────────── */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Responsive sidebar ───────────────────────────── */
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main-wrap{margin-left:0}
+  .sidebar-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:49;display:none;
+  }
+  .sidebar-overlay.open{display:block}
+  .hamburger{display:flex}
+}
+.hamburger{
+  display:none;background:none;border:none;color:var(--muted);
+  cursor:pointer;padding:6px;border-radius:8px;align-items:center;
+}
+.hamburger:hover{background:var(--surface2);color:var(--text)}
+
+/* ── Loading spinner ──────────────────────────────── */
+.spin{
+  display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);
+  border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Chevron sort icons ───────────────────────────── */
+.sort-icon{display:inline-flex;flex-direction:column;margin-left:4px;opacity:.4;transform:translateY(1px)}
+.sort-icon.asc{opacity:1;color:var(--orange)}
+.sort-icon.desc{opacity:1;color:var(--orange)}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════
+const MEMBERSHIP_TYPES = [
+  { id:'basic',    label:'Basic',    price:30,  badgeClass:'badge-basic' },
+  { id:'standard', label:'Standard', price:50,  badgeClass:'badge-standard' },
+  { id:'premium',  label:'Premium',  price:80,  badgeClass:'badge-premium' },
+  { id:'vip',      label:'VIP',      price:120, badgeClass:'badge-vip' },
+];
+
+let members = [
+  { id:'1',  full_name:'Alex Rivera',    phone:'+1 (555) 201-4892', membership_type:'premium',  start_date:'2024-01-15', end_date:'2026-07-15', payment_status:'paid',    notes:'Personal trainer 3x/week' },
+  { id:'2',  full_name:'Jordan Kim',     phone:'+1 (555) 308-7621', membership_type:'standard',  start_date:'2024-03-01', end_date:'2025-03-01', payment_status:'pending', notes:'' },
+  { id:'3',  full_name:'Morgan Hayes',   phone:'+1 (555) 412-9034', membership_type:'basic',     start_date:'2023-11-01', end_date:'2025-11-01', payment_status:'paid',    notes:'Prefers morning sessions' },
+  { id:'4',  full_name:'Sam Delacroix',  phone:'+1 (555) 523-1188', membership_type:'vip',       start_date:'2024-06-01', end_date:'2025-06-01', payment_status:'paid',    notes:'Competitive powerlifter' },
+  { id:'5',  full_name:'Casey Thornton', phone:'+1 (555) 634-5577', membership_type:'standard',  start_date:'2023-05-10', end_date:'2025-05-10', payment_status:'pending', notes:'' },
+  { id:'6',  full_name:'Riley Nguyen',   phone:'+1 (555) 745-2290', membership_type:'premium',   start_date:'2024-09-01', end_date:'2025-03-01', payment_status:'paid',    notes:'Yoga + weights combo' },
+  { id:'7',  full_name:'Dana Fischer',   phone:'+1 (555) 856-3341', membership_type:'basic',     start_date:'2022-12-01', end_date:'2024-12-01', payment_status:'pending', notes:'Suspended account - medical' },
+  { id:'8',  full_name:'Quinn Abara',    phone:'+1 (555) 967-8802', membership_type:'vip',       start_date:'2024-02-14', end_date:'2026-02-14', payment_status:'paid',    notes:'Brings 2 guests often' },
+  { id:'9',  full_name:'Blake Monroe',   phone:'+1 (555) 178-4450', membership_type:'standard',  start_date:'2024-04-01', end_date:'2025-04-01', payment_status:'paid',    notes:'' },
+  { id:'10', full_name:'Taylor Osei',    phone:'+1 (555) 289-6613', membership_type:'premium',   start_date:'2023-07-01', end_date:'2025-01-01', payment_status:'pending', notes:'Nutrition consultation scheduled' },
+];
+
+const attendance = [
+  { id:'a1', member_id:'1',  member_name:'Alex Rivera',    check_in:'2026-05-14T08:32:00', check_out:'2026-05-14T10:00:00' },
+  { id:'a2', member_id:'4',  member_name:'Sam Delacroix',  check_in:'2026-05-14T07:15:00', check_out:'2026-05-14T09:30:00' },
+  { id:'a3', member_id:'8',  member_name:'Quinn Abara',    check_in:'2026-05-14T09:00:00', check_out:null },
+  { id:'a4', member_id:'3',  member_name:'Morgan Hayes',   check_in:'2026-05-14T06:45:00', check_out:'2026-05-14T08:15:00' },
+  { id:'a5', member_id:'9',  member_name:'Blake Monroe',   check_in:'2026-05-13T17:30:00', check_out:'2026-05-13T19:00:00' },
+  { id:'a6', member_id:'1',  member_name:'Alex Rivera',    check_in:'2026-05-13T08:00:00', check_out:'2026-05-13T09:45:00' },
+  { id:'a7', member_id:'6',  member_name:'Riley Nguyen',   check_in:'2026-05-13T10:00:00', check_out:'2026-05-13T11:30:00' },
+  { id:'a8', member_id:'2',  member_name:'Jordan Kim',     check_in:'2026-05-12T18:00:00', check_out:'2026-05-12T19:30:00' },
+];
+
+const payments = [
+  { id:'p1', member_id:'1',  member_name:'Alex Rivera',    amount:80,  type:'premium',  date:'2026-01-15', method:'Card', status:'paid' },
+  { id:'p2', member_id:'4',  member_name:'Sam Delacroix',  amount:120, type:'vip',      date:'2026-01-10', method:'Cash', status:'paid' },
+  { id:'p3', member_id:'8',  member_name:'Quinn Abara',    amount:120, type:'vip',      date:'2026-02-14', method:'Card', status:'paid' },
+  { id:'p4', member_id:'3',  member_name:'Morgan Hayes',   amount:30,  type:'basic',    date:'2026-02-01', method:'Cash', status:'paid' },
+  { id:'p5', member_id:'9',  member_name:'Blake Monroe',   amount:50,  type:'standard', date:'2026-03-01', method:'Card', status:'paid' },
+  { id:'p6', member_id:'2',  member_name:'Jordan Kim',     amount:50,  type:'standard', date:'2026-03-01', method:'Card', status:'pending' },
+  { id:'p7', member_id:'5',  member_name:'Casey Thornton', amount:50,  type:'standard', date:'2026-04-01', method:'Cash', status:'pending' },
+  { id:'p8', member_id:'10', member_name:'Taylor Osei',    amount:80,  type:'premium',  date:'2026-04-15', method:'Card', status:'pending' },
+];
+
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+let state = {
+  loggedIn: false,
+  user: null,
+  page: 'dashboard',
+  // members page state
+  membersSearch: '',
+  membersFilterType: 'all',
+  membersFilterStatus: 'all',
+  membersSortField: 'full_name',
+  membersSortDir: 'asc',
+  showAddModal: false,
+  memberToDelete: null,
+};
+
+function setState(updates) {
+  Object.assign(state, updates);
+  render();
+}
+
+// ═══════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════
+function initials(name) {
+  return name.split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase();
+}
+
+function fmtDate(str) {
+  if (!str) return '—';
+  const d = new Date(str);
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+
+function fmtTime(str) {
+  if (!str) return '—';
+  return new Date(str).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:false});
+}
+
+function daysDiff(dateStr) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const end = new Date(dateStr); end.setHours(0,0,0,0);
+  return Math.round((end - today) / 86400000);
+}
+
+function isToday(dateStr) {
+  const d = new Date(dateStr);
+  const t = new Date();
+  return d.getFullYear()===t.getFullYear() && d.getMonth()===t.getMonth() && d.getDate()===t.getDate();
+}
+
+function getMembershipLabel(typeId) {
+  return MEMBERSHIP_TYPES.find(t=>t.id===typeId)?.label || typeId;
+}
+function getMembershipBadgeClass(typeId) {
+  return MEMBERSHIP_TYPES.find(t=>t.id===typeId)?.badgeClass || 'badge-basic';
+}
+
+function subStatusBadge(endDate) {
+  const d = daysDiff(endDate);
+  if (d < 0) return '<span class="badge badge-expired">Expired</span>';
+  if (d <= 30) return `<span class="badge badge-expiring">${d}d left</span>`;
+  return '<span class="badge badge-active">Active</span>';
+}
+
+function paymentBadge(status) {
+  if (status==='paid')    return '<span class="badge badge-paid">Paid</span>';
+  if (status==='pending') return '<span class="badge badge-pending">Pending</span>';
+  return `<span class="badge badge-expiring">${status}</span>`;
+}
+
+// Computed data
+function getActiveMembers()   { return members.filter(m => daysDiff(m.end_date) >= 0); }
+function getExpiredMembers()  { return members.filter(m => daysDiff(m.end_date) < 0); }
+function getExpiringSoon()    { return members.filter(m => { const d=daysDiff(m.end_date); return d>=0 && d<=30; }); }
+function getTotalRevenue()    { return payments.filter(p=>p.status==='paid').reduce((s,p)=>s+p.amount,0); }
+function getTodayAttendance() { return attendance.filter(a=>isToday(a.check_in)); }
+
+function getFilteredMembers() {
+  let list = [...members];
+  const q = state.membersSearch.trim().toLowerCase();
+  if (q) list = list.filter(m =>
+    m.full_name.toLowerCase().includes(q) ||
+    m.phone.includes(q) ||
+    m.membership_type.includes(q) ||
+    m.notes.toLowerCase().includes(q)
+  );
+  if (state.membersFilterType !== 'all')
+    list = list.filter(m => m.membership_type === state.membersFilterType);
+  if (state.membersFilterStatus !== 'all') {
+    list = list.filter(m => {
+      const exp = daysDiff(m.end_date) < 0;
+      if (state.membersFilterStatus==='active') return !exp;
+      if (state.membersFilterStatus==='expired') return exp;
+      return true;
+    });
+  }
+  list.sort((a,b)=>{
+    let av = (a[state.membersSortField]||'').toLowerCase();
+    let bv = (b[state.membersSortField]||'').toLowerCase();
+    if (av<bv) return state.membersSortDir==='asc'?-1:1;
+    if (av>bv) return state.membersSortDir==='asc'?1:-1;
+    return 0;
+  });
+  return list;
+}
+
+// ═══════════════════════════════════════════════════════════
+// SVG ICONS (inline, no dependency)
+// ═══════════════════════════════════════════════════════════
+const icons = {
+  dumbbell: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v14"/><path d="M18 5v14"/><path d="M3 8h3"/><path d="M18 8h3"/><path d="M3 16h3"/><path d="M18 16h3"/><path d="M6 8h12"/><path d="M6 16h12"/></svg>`,
+  dashboard:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>`,
+  users:    `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  card:     `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>`,
+  calendar: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+  receipt:  `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/></svg>`,
+  bell:     `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
+  logout:   `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+  search:   `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+  plus:     `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+  trash:    `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`,
+  x:        `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  eye:      `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  eyeoff:   `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`,
+  dollar:   `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`,
+  activity: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`,
+  alert:    `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+  trending: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>`,
+  phone:    `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.4 2 2 0 0 1 3.6 1.22h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.9a16 16 0 0 0 6.09 6.09l.98-.98a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 21.73 16z"/></svg>`,
+  filters:  `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="12" y1="18" x2="12" y2="18"/></svg>`,
+  checkin:  `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>`,
+  checkout: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+  calx:     `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="10" y1="14" x2="14" y2="18"/><line x1="14" y1="14" x2="10" y2="18"/></svg>`,
+  hamburger:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>`,
+  errcirc:  `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+  banknote: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>`,
+};
+
+// ═══════════════════════════════════════════════════════════
+// RENDER ENGINE
+// ═══════════════════════════════════════════════════════════
+function render() {
+  const app = document.getElementById('app');
+  if (!state.loggedIn) {
+    app.innerHTML = renderLogin();
+    bindLogin();
+    return;
+  }
+  app.innerHTML = renderShell();
+  bindShell();
+  renderPage();
+  if (state.showAddModal)   { injectModal(renderAddMemberModal()); bindAddModal(); }
+  if (state.memberToDelete) { injectModal(renderConfirmDelete()); bindConfirmDelete(); }
+}
+
+function renderShell() {
+  const expiring = getExpiringSoon().length;
+  const navItems = [
+    { page:'dashboard',     icon:'dashboard', label:'Dashboard' },
+    { page:'members',       icon:'users',     label:'Members' },
+    { page:'subscriptions', icon:'card',      label:'Subscriptions' },
+    { page:'attendance',    icon:'calendar',  label:'Attendance' },
+    { page:'payments',      icon:'receipt',   label:'Payments' },
+    { page:'alerts',        icon:'bell',      label:'Alerts', badge: expiring },
+  ];
+  return `
+  <aside class="sidebar" id="mainSidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">${icons.dumbbell}</div>
+      <div>
+        <div class="logo-title">IronVault</div>
+        <div class="logo-sub">Gym Management</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      ${navItems.map(n=>`
+        <a class="nav-item ${state.page===n.page?'active':''}" href="#" onclick="navigate('${n.page}');return false;">
+          ${icons[n.icon]} ${n.label}
+          ${n.badge ? `<span class="nav-badge">${n.badge}</span>` : ''}
+        </a>`).join('')}
+    </nav>
+    <div class="sidebar-footer">
+      <a class="nav-item" href="#" onclick="logout();return false;">${icons.logout} Sign Out</a>
+    </div>
+  </aside>
+  <div class="main-wrap">
+    <header class="topbar">
+      <button class="hamburger" id="hamburger" onclick="toggleSidebar()">${icons.hamburger}</button>
+      <div class="topbar-title">
+        <h1 id="pageTitle">${getPageTitle()}</h1>
+        <p id="pageSubtitle">${getPageSubtitle()}</p>
+      </div>
+      <div class="search-wrap">
+        ${icons.search}
+        <input class="search-input" type="text" placeholder="Search members…" id="globalSearch"
+          value="${state.page==='members'?state.membersSearch:''}"
+          oninput="handleGlobalSearch(this.value)">
+      </div>
+      <button class="topbar-bell" onclick="navigate('alerts')" title="Alerts">
+        ${icons.bell}
+        ${expiring>0?'<span class="bell-dot"></span>':''}
+      </button>
+      <div class="user-chip">
+        <div class="user-avatar">${(state.user?.name||'A')[0]}</div>
+        <div class="user-info">
+          <div class="user-name">${state.user?.name||'Admin'}</div>
+          <div class="user-email">${state.user?.email||''}</div>
+        </div>
+      </div>
+    </header>
+    <main class="page-content" id="pageContent"></main>
+  </div>`;
+}
+
+function getPageTitle() {
+  const t = {dashboard:'Dashboard',members:'Members',subscriptions:'Subscriptions',attendance:'Attendance',payments:'Payments',alerts:'Alerts'};
+  return t[state.page]||'';
+}
+function getPageSubtitle() {
+  const today = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  const t = {
+    dashboard: today,
+    members: `${members.length} total members`,
+    subscriptions: 'Manage member plans and renewals',
+    attendance: 'Member check-in history',
+    payments: 'Transaction history and revenue',
+    alerts: 'Subscription expiry notifications',
+  };
+  return t[state.page]||'';
+}
+
+function renderPage() {
+  const el = document.getElementById('pageContent');
+  if (!el) return;
+  const pages = {dashboard:renderDashboard,members:renderMembers,subscriptions:renderSubscriptions,attendance:renderAttendance,payments:renderPayments,alerts:renderAlerts};
+  el.innerHTML = (pages[state.page]||renderDashboard)();
+  bindPageEvents();
+}
+
+// ═══════════════════════════════════════════════════════════
+// LOGIN PAGE
+// ═══════════════════════════════════════════════════════════
+function renderLogin() {
+  return `
+  <div class="login-wrap">
+    <div class="login-glow" style="width:500px;height:500px;background:radial-gradient(circle,rgba(249,115,22,.12) 0%,transparent 70%);top:-100px;left:-100px"></div>
+    <div class="login-glow" style="width:400px;height:400px;background:radial-gradient(circle,rgba(249,115,22,.07) 0%,transparent 70%);bottom:-50px;right:-50px"></div>
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="login-logo-icon">${icons.dumbbell}</div>
+        <h1>IronVault</h1>
+        <p>Gym Management System</p>
+      </div>
+      <div id="loginError" style="display:none" class="login-error">
+        ${icons.errcirc} <span id="loginErrorMsg"></span>
+      </div>
+      <div class="form-row">
+        <label class="label">Email</label>
+        <input class="input" type="email" id="loginEmail" value="admin@ironvault.com" placeholder="admin@ironvault.com">
+      </div>
+      <div class="form-row">
+        <label class="label">Password</label>
+        <div class="pw-wrap">
+          <input class="input" type="password" id="loginPassword" value="password" placeholder="••••••••" style="padding-right:40px">
+          <button class="pw-toggle" onclick="togglePw()" id="pwToggle">${icons.eye}</button>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-full" id="loginBtn" onclick="doLogin()" style="margin-top:6px;padding:11px 16px;font-size:.9rem">
+        Sign In
+      </button>
+      <div class="login-hint">Demo: any email + any password works</div>
+    </div>
+  </div>`;
+}
+
+function bindLogin() {
+  document.getElementById('loginPassword')?.addEventListener('keydown', e => {
+    if (e.key==='Enter') doLogin();
+  });
+}
+
+function doLogin() {
+  const email = document.getElementById('loginEmail')?.value.trim();
+  const pass  = document.getElementById('loginPassword')?.value;
+  const errEl = document.getElementById('loginError');
+  const btn   = document.getElementById('loginBtn');
+  if (!email || !pass) {
+    errEl.style.display='flex';
+    document.getElementById('loginErrorMsg').textContent='Please fill in all fields.';
+    return;
+  }
+  btn.innerHTML = `<span class="spin"></span> Signing in…`;
+  btn.disabled = true;
+  setTimeout(() => {
+    setState({ loggedIn:true, user:{ email, name:'Gym Admin' }, page:'dashboard' });
+  }, 600);
+}
+
+function togglePw() {
+  const inp = document.getElementById('loginPassword');
+  const btn = document.getElementById('pwToggle');
+  if (!inp) return;
+  if (inp.type==='password') { inp.type='text'; btn.innerHTML=icons.eyeoff; }
+  else { inp.type='password'; btn.innerHTML=icons.eye; }
+}
+
+// ═══════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════
+function renderDashboard() {
+  const active   = getActiveMembers().length;
+  const expired  = getExpiredMembers().length;
+  const expiring = getExpiringSoon();
+  const revenue  = getTotalRevenue();
+  const todayAtt = getTodayAttendance();
+  const recentPay = payments.slice(0,5);
+
+  const membershipCounts = MEMBERSHIP_TYPES.map(t=>({
+    ...t,
+    count: members.filter(m=>m.membership_type===t.id).length,
+    pct: members.length ? Math.round(members.filter(m=>m.membership_type===t.id).length/members.length*100) : 0,
+  }));
+
+  return `
+  <!-- Stats -->
+  <div class="stat-grid">
+    ${statCard('Total Members', members.length, `${active} active`, icons.users, 'var(--orange)', 'var(--orange-dim)', '+8%', true)}
+    ${statCard('Active Members', active, 'Valid subscription', icons.activity, 'var(--emerald)', 'var(--emerald-dim)', '+3%', true)}
+    ${statCard('Monthly Revenue', '$'+revenue.toLocaleString(), 'Paid subscriptions', icons.dollar, 'var(--blue)', 'var(--blue-dim)', '+12%', true)}
+    ${statCard('Expiring Soon', expiring.length, 'Within 30 days', icons.alert, expiring.length>0?'var(--red)':'var(--emerald)', expiring.length>0?'var(--red-dim)':'var(--emerald-dim)', '', false)}
+  </div>
+
+  <!-- Row 2 -->
+  <div class="dash-grid dash-grid-23 mb20">
+    <!-- Recent Payments -->
+    <div class="card card-p">
+      <div class="section-head">
+        <div class="section-title">Recent Payments</div>
+        <button class="btn-link" onclick="navigate('payments')">View all →</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${recentPay.map(p=>`
+          <div class="row-item">
+            <div class="avatar">${initials(p.member_name)}</div>
+            <div class="row-info">
+              <div class="row-name">${p.member_name}</div>
+              <div class="row-meta">${fmtDate(p.date)} · ${p.method}</div>
+            </div>
+            <div class="row-right">
+              <div class="row-amount">$${p.amount}</div>
+              <div style="margin-top:3px">${paymentBadge(p.status)}</div>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <!-- Membership breakdown -->
+    <div class="card card-p">
+      <div class="section-head">
+        <div class="section-title">Membership Types</div>
+        ${icons.trending}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        ${membershipCounts.map(t=>`
+          <div>
+            <div class="flex items-center gap8 mb4">
+              <span class="badge ${t.badgeClass}" style="font-size:.68rem">${t.label}</span>
+              <span class="text-xs text-subtle ml-auto">${t.count} members</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${t.pct}%"></div></div>
+          </div>`).join('')}
+      </div>
+      <div class="divider"></div>
+      <div class="text-xs text-subtle mb8">Expired memberships</div>
+      <div class="flex items-center gap8">
+        <span style="color:var(--red)">${icons.calx}</span>
+        <span style="font-size:1.5rem;font-weight:800;color:var(--red);font-family:'JetBrains Mono',monospace">${expired}</span>
+        <button class="btn-link ml-auto" onclick="navigate('alerts')">View →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3 -->
+  <div class="dash-grid dash-grid-22">
+    <!-- Today's check-ins -->
+    <div class="card card-p">
+      <div class="section-head">
+        <div class="section-title">Today's Check-ins</div>
+        <span class="badge badge-active">${todayAtt.length} today</span>
+      </div>
+      ${todayAtt.length===0
+        ? '<div class="empty">No check-ins recorded today</div>'
+        : todayAtt.map(r=>`
+          <div class="row-item" style="margin-bottom:8px">
+            <div class="att-icon" style="background:var(--emerald-dim);border:1px solid var(--emerald-bdr)">
+              <span style="color:var(--emerald)">${icons.activity}</span>
+            </div>
+            <div class="row-info">
+              <div class="row-name">${r.member_name}</div>
+              <div class="row-meta">In: ${fmtTime(r.check_in)}${r.check_out?' · Out: '+fmtTime(r.check_out):' · Still in gym'}</div>
+            </div>
+            <span class="badge ${r.check_out?'badge-basic':'badge-active'}">${r.check_out?'Left':'Active'}</span>
+          </div>`).join('')
+      }
+    </div>
+
+    <!-- Expiring soon -->
+    <div class="card card-p">
+      <div class="section-head">
+        <div class="section-title">Expiring Soon</div>
+        <button class="btn-link" onclick="navigate('alerts')">View all →</button>
+      </div>
+      ${expiring.length===0
+        ? '<div class="empty">No subscriptions expiring in 30 days 🎉</div>'
+        : expiring.slice(0,5).map(m=>{
+            const d = daysDiff(m.end_date);
+            return `
+            <div class="row-item" style="margin-bottom:8px">
+              <div class="avatar">${initials(m.full_name)}</div>
+              <div class="row-info">
+                <div class="row-name">${m.full_name}</div>
+                <span class="badge ${getMembershipBadgeClass(m.membership_type)}">${getMembershipLabel(m.membership_type)}</span>
+              </div>
+              <span class="badge ${d<=7?'badge-expired':'badge-expiring'}">${d}d</span>
+            </div>`;
+          }).join('')
+      }
+    </div>
+  </div>`;
+}
+
+function statCard(title, value, sub, iconSvg, color, bgColor, trend, showTrend) {
+  return `
+  <div class="stat-card">
+    <div class="stat-head">
+      <div class="stat-icon" style="background:${bgColor};border-color:${color}40;color:${color}">${iconSvg}</div>
+      ${showTrend && trend ? `<span class="trend trend-up">${trend}</span>` : ''}
+    </div>
+    <div class="stat-value">${value}</div>
+    <div class="stat-label">${title}</div>
+    <div class="stat-sub">${sub}</div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// MEMBERS PAGE
+// ═══════════════════════════════════════════════════════════
+function renderMembers() {
+  const list = getFilteredMembers();
+  const sf = state.membersSortField;
+  const sd = state.membersSortDir;
+
+  function sortTh(label, field) {
+    const active = sf===field;
+    return `<th class="sortable ${active?'sorted':''}" onclick="sortMembers('${field}')">
+      ${label} <span class="sort-icon ${active?sd:''}">${active&&sd==='desc'?'▾':'▴'}</span>
+    </th>`;
+  }
+
+  return `
+  <div class="toolbar">
+    <div class="toolbar-search flex1">
+      ${icons.search}
+      <input class="input toolbar-input" type="text" placeholder="Search by name, phone, or plan…"
+        value="${state.membersSearch}" oninput="searchMembers(this.value)">
+    </div>
+    <div class="filter-row">
+      <select class="input" style="width:auto;padding:9px 12px;font-size:.8rem" onchange="filterMembersType(this.value)">
+        <option value="all" ${state.membersFilterType==='all'?'selected':''}>All Plans</option>
+        ${MEMBERSHIP_TYPES.map(t=>`<option value="${t.id}" ${state.membersFilterType===t.id?'selected':''}>${t.label}</option>`).join('')}
+      </select>
+      <select class="input" style="width:auto;padding:9px 12px;font-size:.8rem" onchange="filterMembersStatus(this.value)">
+        <option value="all" ${state.membersFilterStatus==='all'?'selected':''}>All Status</option>
+        <option value="active" ${state.membersFilterStatus==='active'?'selected':''}>Active</option>
+        <option value="expired" ${state.membersFilterStatus==='expired'?'selected':''}>Expired</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" onclick="openAddModal()">${icons.plus} Add Member</button>
+  </div>
+  <div class="results-count">Showing <span>${list.length}</span> of ${members.length} members</div>
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            ${sortTh('Member','full_name')}
+            ${sortTh('Plan','membership_type')}
+            ${sortTh('Start Date','start_date')}
+            ${sortTh('End Date','end_date')}
+            ${sortTh('Payment','payment_status')}
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.length===0
+            ? `<tr><td colspan="7" class="empty">No members found matching your search.</td></tr>`
+            : list.map(m=>`
+              <tr>
+                <td>
+                  <div class="member-chip">
+                    <div class="avatar">${initials(m.full_name)}</div>
+                    <div>
+                      <div class="member-name">${m.full_name}</div>
+                      <div class="member-phone">${icons.phone} ${m.phone}</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="badge ${getMembershipBadgeClass(m.membership_type)}">${getMembershipLabel(m.membership_type)}</span></td>
+                <td>${fmtDate(m.start_date)}</td>
+                <td>${fmtDate(m.end_date)}</td>
+                <td>${paymentBadge(m.payment_status)}</td>
+                <td>${subStatusBadge(m.end_date)}</td>
+                <td>
+                  <button class="btn btn-ghost action-cell" onclick="confirmDelete('${m.id}')" title="Delete member">
+                    ${icons.trash}
+                  </button>
+                </td>
+              </tr>`).join('')
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// SUBSCRIPTIONS PAGE
+// ═══════════════════════════════════════════════════════════
+function renderSubscriptions() {
+  const today = new Date();
+  const planSummary = MEMBERSHIP_TYPES.map(t=>({
+    ...t,
+    total: members.filter(m=>m.membership_type===t.id).length,
+    active: members.filter(m=>m.membership_type===t.id && daysDiff(m.end_date)>=0).length,
+    revenue: members.filter(m=>m.membership_type===t.id && daysDiff(m.end_date)>=0).length * t.price,
+  }));
+
+  const colorMap = {basic:'var(--muted)',standard:'var(--blue)',premium:'var(--orange)',vip:'var(--yellow)'};
+
+  return `
+  <div class="plan-summary">
+    ${planSummary.map(p=>`
+      <div class="plan-card">
+        <div class="plan-label" style="color:${colorMap[p.id]}">${p.label} · $${p.price}/mo</div>
+        <div class="plan-count">${p.active}</div>
+        <div class="plan-detail">${p.total} total members</div>
+        <div class="plan-rev">$${p.revenue}/mo revenue</div>
+      </div>`).join('')}
+  </div>
+  <div class="sub-grid">
+    ${members.map(m=>{
+      const d = daysDiff(m.end_date);
+      const expired = d < 0;
+      const soon = d>=0 && d<=30;
+      const borderColor = expired?'var(--red-bdr)':soon?'var(--yellow-bdr)':'var(--border-soft)';
+      const bgTint = expired?'rgba(239,68,68,.04)':soon?'rgba(234,179,8,.04)':'transparent';
+      return `
+        <div class="sub-card" style="background:${bgTint};border-color:${borderColor};background-color:var(--surface)">
+          <div style="display:flex;align-items:start;justify-content:space-between;margin-bottom:12px">
+            <div class="avatar" style="width:38px;height:38px;font-size:.78rem">${initials(m.full_name)}</div>
+            ${subStatusBadge(m.end_date)}
+          </div>
+          <div class="member-name mb4">${m.full_name}</div>
+          <div class="member-phone mb12">${icons.phone} ${m.phone}</div>
+          <span class="badge ${getMembershipBadgeClass(m.membership_type)}">${getMembershipLabel(m.membership_type)}</span>
+          <div class="sub-card-footer">
+            <div class="sub-date-row"><span>Start</span><span>${fmtDate(m.start_date)}</span></div>
+            <div class="sub-date-row">
+              <span>End</span>
+              <span style="color:${expired?'var(--red)':soon?'var(--yellow)':'var(--muted)'}">${fmtDate(m.end_date)}</span>
+            </div>
+          </div>
+          ${m.payment_status==='pending'?`<div class="badge badge-pending" style="margin-top:10px;width:100%;justify-content:center">Payment pending</div>`:''}
+        </div>`;
+    }).join('')}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// ATTENDANCE PAGE
+// ═══════════════════════════════════════════════════════════
+function renderAttendance() {
+  const sorted = [...attendance].sort((a,b)=>new Date(b.check_in)-new Date(a.check_in));
+  const todayCount = sorted.filter(a=>isToday(a.check_in)).length;
+  const currentlyIn = sorted.filter(a=>isToday(a.check_in)&&!a.check_out).length;
+
+  // Group by date
+  const groups = {};
+  sorted.forEach(r=>{
+    const d = new Date(r.check_in);
+    const t = new Date();
+    let label;
+    if (isToday(r.check_in)) label='Today';
+    else {
+      const yest = new Date(t); yest.setDate(yest.getDate()-1);
+      if (d.toDateString()===yest.toDateString()) label='Yesterday';
+      else label = d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+    }
+    if (!groups[label]) groups[label]=[];
+    groups[label].push(r);
+  });
+
+  function duration(ci, co) {
+    if (!co) return null;
+    const mins = Math.round((new Date(co)-new Date(ci))/60000);
+    if (mins<60) return mins+'m';
+    return Math.floor(mins/60)+'h '+(mins%60?mins%60+'m':'');
+  }
+
+  return `
+  <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px">
+    ${statCard('Check-ins Today', todayCount, '', icons.calendar, 'var(--orange)', 'var(--orange-dim)', '', false)}
+    ${statCard('Currently In Gym', currentlyIn, 'Active sessions', icons.activity, 'var(--emerald)', 'var(--emerald-dim)', '', false)}
+    ${statCard('Total Records', attendance.length, 'All time', icons.receipt, 'var(--blue)', 'var(--blue-dim)', '', false)}
+  </div>
+  <div class="card">
+    ${Object.entries(groups).map(([label, records])=>`
+      <div class="att-group-label">${label} <span style="margin-left:8px;font-weight:400;color:var(--subtle)">${records.length} entries</span></div>
+      ${records.map(r=>`
+        <div class="att-row">
+          <div class="avatar" style="width:34px;height:34px;font-size:.7rem">${initials(r.member_name)}</div>
+          <div class="att-info">
+            <div class="att-name">${r.member_name}</div>
+            <div class="att-time">
+              <span style="color:var(--emerald)">${icons.checkin} ${fmtTime(r.check_in)}</span>
+              ${r.check_out?`<span style="color:var(--red)">${icons.checkout} ${fmtTime(r.check_out)}</span>`:''}
+            </div>
+          </div>
+          <div>
+            ${r.check_out
+              ? `<div class="att-dur">${duration(r.check_in,r.check_out)}</div><div style="font-size:.68rem;color:var(--subtle);text-align:right">session</div>`
+              : `<span class="badge badge-active">Active</span>`
+            }
+          </div>
+        </div>`).join('')}
+    `).join('')}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// PAYMENTS PAGE
+// ═══════════════════════════════════════════════════════════
+function renderPayments() {
+  const totalRev = getTotalRevenue();
+  const pending  = payments.filter(p=>p.status==='pending').reduce((s,p)=>s+p.amount,0);
+  const paidCt   = payments.filter(p=>p.status==='paid').length;
+  const pendCt   = payments.filter(p=>p.status==='pending').length;
+  const sorted   = [...payments].sort((a,b)=>new Date(b.date)-new Date(a.date));
+
+  return `
+  <div class="pay-summary">
+    ${statCard('Total Collected','$'+totalRev,'Revenue from paid','', 'var(--emerald)', 'var(--emerald-dim)','',false)}
+    ${statCard('Pending Amount','$'+pending,'Awaiting payment','','var(--yellow)','var(--yellow-dim)','',false)}
+    ${statCard('Paid Transactions',paidCt,'Completed payments','','var(--blue)','var(--blue-dim)','',false)}
+    ${statCard('Pending Transactions',pendCt,'Need follow-up','','var(--orange)','var(--orange-dim)','',false)}
+  </div>
+  <div class="card">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--border-soft)">
+      <div class="section-title">All Transactions</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Member</th><th>Plan</th><th>Amount</th><th>Date</th><th>Method</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${sorted.map(p=>`
+            <tr>
+              <td>
+                <div class="member-chip">
+                  <div class="avatar" style="width:30px;height:30px;font-size:.68rem">${initials(p.member_name)}</div>
+                  <span class="fw6" style="color:var(--text);font-size:.82rem">${p.member_name}</span>
+                </div>
+              </td>
+              <td style="text-transform:capitalize">${p.type}</td>
+              <td class="text-mono fw7" style="color:var(--text)">$${p.amount}</td>
+              <td>${fmtDate(p.date)}</td>
+              <td>
+                <span style="display:flex;align-items:center;gap:5px">
+                  ${p.method==='Card'
+                    ? `<span style="color:var(--blue)">${icons.card}</span>`
+                    : `<span style="color:var(--emerald)">${icons.banknote}</span>`}
+                  ${p.method}
+                </span>
+              </td>
+              <td>${paymentBadge(p.status)}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// ALERTS PAGE
+// ═══════════════════════════════════════════════════════════
+function renderAlerts() {
+  const expiring = getExpiringSoon().sort((a,b)=>new Date(a.end_date)-new Date(b.end_date));
+  const expired  = getExpiredMembers();
+
+  function alertCard(m, type) {
+    const d = daysDiff(m.end_date);
+    const borderColor = type==='expired'?'var(--red-bdr)':d<=7?'var(--red-bdr)':'var(--yellow-bdr)';
+    const bg = type==='expired'?'rgba(239,68,68,.04)':'rgba(234,179,8,.04)';
+    const badge = type==='expired'
+      ? '<span class="badge badge-expired">Expired</span>'
+      : `<span class="badge ${d<=7?'badge-expired':'badge-expiring'}">${d}d left</span>`;
+    return `
+      <div class="alert-card" style="background:var(--surface);border-color:${borderColor};background-color:${bg};background-blend-mode:screen">
+        <div class="alert-card-head">
+          <div class="member-chip">
+            <div class="avatar">${initials(m.full_name)}</div>
+            <div>
+              <div class="member-name">${m.full_name}</div>
+              <div class="member-phone">${icons.phone} ${m.phone}</div>
+            </div>
+          </div>
+          ${badge}
+        </div>
+        <span class="badge ${getMembershipBadgeClass(m.membership_type)}">${getMembershipLabel(m.membership_type)} Plan</span>
+        <div class="alert-card-footer">
+          <span>Expires: ${fmtDate(m.end_date)}</span>
+          ${m.payment_status==='pending'?'<span style="color:var(--yellow);font-weight:600">Payment pending</span>':''}
+        </div>
+      </div>`;
+  }
+
+  return `
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px">
+    <div class="card card-p">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+        <div class="stat-icon" style="background:var(--yellow-dim);border-color:var(--yellow-bdr);color:var(--yellow);width:36px;height:36px">${icons.bell}</div>
+        <span style="font-size:1.8rem;font-weight:800;color:var(--text);font-family:'JetBrains Mono',monospace">${expiring.length}</span>
+      </div>
+      <div class="fw7 text-sm">Expiring within 30 days</div>
+      <div class="text-xs text-subtle mt4">These members need renewal reminders</div>
+    </div>
+    <div class="card card-p">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+        <div class="stat-icon" style="background:var(--red-dim);border-color:var(--red-bdr);color:var(--red);width:36px;height:36px">${icons.calx}</div>
+        <span style="font-size:1.8rem;font-weight:800;color:var(--red);font-family:'JetBrains Mono',monospace">${expired.length}</span>
+      </div>
+      <div class="fw7 text-sm">Expired memberships</div>
+      <div class="text-xs text-subtle mt4">Access should be restricted</div>
+    </div>
+  </div>
+
+  ${expiring.length>0?`
+    <div class="flex items-center gap8 mb16">
+      <span style="color:var(--yellow)">${icons.alert}</span>
+      <div class="section-title">Expiring Soon</div>
+      <span class="badge badge-expiring">${expiring.length}</span>
+    </div>
+    <div class="alert-grid">${expiring.map(m=>alertCard(m,'expiring')).join('')}</div>
+  `:''}
+
+  ${expired.length>0?`
+    <div class="flex items-center gap8 mb16" style="margin-top:${expiring.length>0?'28px':'0'}">
+      <span style="color:var(--red)">${icons.calx}</span>
+      <div class="section-title">Expired Memberships</div>
+      <span class="badge badge-expired">${expired.length}</span>
+    </div>
+    <div class="alert-grid">${expired.map(m=>alertCard(m,'expired')).join('')}</div>
+  `:''}
+
+  ${expiring.length===0&&expired.length===0?`
+    <div style="text-align:center;padding:80px 20px">
+      <div class="stat-icon" style="background:var(--emerald-dim);border-color:var(--emerald-bdr);color:var(--emerald);width:60px;height:60px;margin:0 auto 16px">${icons.bell}</div>
+      <div class="fw7" style="font-size:1.1rem;color:var(--text);margin-bottom:6px">All Clear!</div>
+      <div class="text-subtle text-sm">No subscriptions expiring or expired right now.</div>
+    </div>
+  `:''}`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// ADD MEMBER MODAL
+// ═══════════════════════════════════════════════════════════
+function renderAddMemberModal() {
+  const today = new Date().toISOString().split('T')[0];
+  const oneYear = new Date(); oneYear.setFullYear(oneYear.getFullYear()+1);
+  const oneYearStr = oneYear.toISOString().split('T')[0];
+
+  return `
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">Add New Member</div>
+          <div class="modal-sub">Fill in the member details below</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal()">${icons.x}</button>
+      </div>
+      <div class="modal-body">
+        <div id="addModalErr" style="display:none" class="login-error mb12"></div>
+        <div class="form-row">
+          <label class="label">Full Name *</label>
+          <input class="input" id="mName" placeholder="John Doe" type="text">
+          <div class="err-msg" id="errName"></div>
+        </div>
+        <div class="form-row">
+          <label class="label">Phone Number *</label>
+          <input class="input" id="mPhone" placeholder="+1 (555) 000-0000" type="tel">
+          <div class="err-msg" id="errPhone"></div>
+        </div>
+        <div class="form-row">
+          <label class="label">Membership Type</label>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+            ${MEMBERSHIP_TYPES.map(t=>`
+              <button type="button" class="plan-btn btn" data-plan="${t.id}"
+                onclick="selectPlan('${t.id}')"
+                style="flex-direction:column;gap:2px;padding:10px 6px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);text-align:center;color:var(--muted);font-size:.75rem">
+                <span style="font-weight:700">${t.label}</span>
+                <span style="font-size:.68rem;color:var(--subtle)">$${t.price}/mo</span>
+              </button>`).join('')}
+          </div>
+        </div>
+        <div class="form-grid form-row">
+          <div>
+            <label class="label">Start Date *</label>
+            <input class="input" id="mStart" type="date" value="${today}" onchange="autoEndDate()">
+            <div class="err-msg" id="errStart"></div>
+          </div>
+          <div>
+            <label class="label">End Date *</label>
+            <input class="input" id="mEnd" type="date" value="${oneYearStr}">
+            <div class="err-msg" id="errEnd"></div>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="label">Payment Status</label>
+          <select class="input" id="mPayment">
+            <option value="paid">Paid</option>
+            <option value="pending">Pending</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="label">Notes <span style="color:var(--subtle);font-weight:400;text-transform:none;letter-spacing:0">(optional)</span></label>
+          <textarea class="input" id="mNotes" placeholder="Any additional notes about this member…"></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary flex1" style="justify-content:center" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary flex1" style="justify-content:center" onclick="submitAddMember()">
+          ${icons.plus} Add Member
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+let selectedPlan = 'standard';
+
+function selectPlan(id) {
+  selectedPlan = id;
+  document.querySelectorAll('.plan-btn').forEach(btn=>{
+    const isActive = btn.dataset.plan===id;
+    btn.style.borderColor = isActive?'var(--orange)':'var(--border)';
+    btn.style.background  = isActive?'var(--orange-dim)':'var(--surface2)';
+    btn.style.color       = isActive?'var(--orange)':'var(--muted)';
+  });
+  autoEndDate();
+}
+
+function autoEndDate() {
+  const start = document.getElementById('mStart')?.value;
+  if (start) {
+    const d = new Date(start); d.setFullYear(d.getFullYear()+1);
+    const endEl = document.getElementById('mEnd');
+    if (endEl) endEl.value = d.toISOString().split('T')[0];
+  }
+}
+
+function submitAddMember() {
+  const name  = document.getElementById('mName')?.value.trim();
+  const phone = document.getElementById('mPhone')?.value.trim();
+  const start = document.getElementById('mStart')?.value;
+  const end   = document.getElementById('mEnd')?.value;
+  const pay   = document.getElementById('mPayment')?.value;
+  const notes = document.getElementById('mNotes')?.value.trim();
+
+  let valid = true;
+  const clearErr = id => { const e=document.getElementById(id); if(e) e.textContent=''; };
+  const setErr   = (id,msg) => { const e=document.getElementById(id); if(e) e.textContent=msg; valid=false; };
+
+  clearErr('errName'); clearErr('errPhone'); clearErr('errStart'); clearErr('errEnd');
+
+  if (!name)  setErr('errName','Name is required');
+  if (!phone) setErr('errPhone','Phone is required');
+  if (!start) setErr('errStart','Start date is required');
+  if (!end)   setErr('errEnd','End date is required');
+  if (!valid) return;
+
+  const newMember = {
+    id: 'm'+Date.now(),
+    full_name: name,
+    phone,
+    membership_type: selectedPlan,
+    start_date: start,
+    end_date: end,
+    payment_status: pay,
+    notes: notes||'',
+  };
+  members.unshift(newMember);
+  selectedPlan = 'standard';
+  setState({ showAddModal:false });
+}
+
+// ═══════════════════════════════════════════════════════════
+// DELETE CONFIRM
+// ═══════════════════════════════════════════════════════════
+function renderConfirmDelete() {
+  const m = members.find(m=>m.id===state.memberToDelete);
+  return `
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+    <div class="confirm-box" onclick="event.stopPropagation()">
+      <div class="fw7 text-white" style="font-size:1rem;margin-bottom:8px">Delete Member?</div>
+      <div class="text-sm text-muted" style="margin-bottom:20px">
+        Are you sure you want to remove <strong style="color:var(--text)">${m?.full_name||'this member'}</strong>?
+        This action cannot be undone.
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-secondary flex1" style="justify-content:center" onclick="cancelDelete()">Cancel</button>
+        <button class="btn btn-danger flex1" style="justify-content:center" onclick="doDelete()">
+          ${icons.trash} Delete
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// MODAL HELPERS
+// ═══════════════════════════════════════════════════════════
+function injectModal(html) {
+  const existing = document.getElementById('modalOverlay');
+  if (existing) existing.remove();
+  document.body.insertAdjacentHTML('beforeend', html);
+}
+
+function closeModalOutside(e) {
+  if (e.target.id==='modalOverlay') closeModal();
+}
+function closeModal() {
+  setState({ showAddModal:false, memberToDelete:null });
+}
+function openAddModal() {
+  selectedPlan = 'standard';
+  setState({ showAddModal:true });
+  // After render, highlight default plan
+  setTimeout(()=>selectPlan('standard'),0);
+}
+function confirmDelete(id) { setState({ memberToDelete:id }); }
+function cancelDelete()    { setState({ memberToDelete:null }); }
+function doDelete() {
+  members = members.filter(m=>m.id!==state.memberToDelete);
+  setState({ memberToDelete:null });
+}
+
+function bindAddModal() {
+  setTimeout(()=>{
+    selectPlan(selectedPlan);
+    document.getElementById('mName')?.focus();
+  },50);
+}
+function bindConfirmDelete() {}
+
+// ═══════════════════════════════════════════════════════════
+// EVENT BINDERS
+// ═══════════════════════════════════════════════════════════
+function bindShell() {
+  // keyboard shortcut: ESC closes modal
+  document.addEventListener('keydown', handleKey);
+}
+
+function handleKey(e) {
+  if (e.key==='Escape') closeModal();
+}
+
+function bindPageEvents() {}
+
+// ═══════════════════════════════════════════════════════════
+// NAVIGATION & ACTIONS
+// ═══════════════════════════════════════════════════════════
+function navigate(page) {
+  closeSidebar();
+  setState({ page, showAddModal:false, memberToDelete:null });
+}
+
+function logout() {
+  setState({ loggedIn:false, user:null, page:'dashboard' });
+}
+
+function handleGlobalSearch(val) {
+  if (state.page==='members') {
+    setState({ membersSearch:val });
+  } else {
+    navigate('members');
+    setTimeout(()=>{ setState({ membersSearch:val }); },50);
+  }
+}
+
+function searchMembers(val)     { setState({ membersSearch:val }); }
+function filterMembersType(val) { setState({ membersFilterType:val }); }
+function filterMembersStatus(val){ setState({ membersFilterStatus:val }); }
+function sortMembers(field) {
+  if (state.membersSortField===field) {
+    setState({ membersSortDir: state.membersSortDir==='asc'?'desc':'asc' });
+  } else {
+    setState({ membersSortField:field, membersSortDir:'asc' });
+  }
+}
+
+// ── Sidebar mobile toggle ──
+function toggleSidebar() {
+  const s = document.getElementById('mainSidebar');
+  const o = document.getElementById('sidebarOverlay');
+  s?.classList.toggle('open');
+  o?.classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('mainSidebar')?.classList.remove('open');
+  document.getElementById('sidebarOverlay')?.classList.remove('open');
+}
+
+// ═══════════════════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════════════════
+render();
+</script>
+</body>
+</html>
